@@ -146,7 +146,7 @@ git clone https://github.com/taufiq-dev/httpd-config-tools
 cd httpd-config-tools
 pnpm install
 pnpm package
-code --install-extension httpd-config-tools-0.1.0.vsix
+code --install-extension httpd-config-tools-0.1.1.vsix
 ```
 
 **Command line.** The extension does not hold the command-line tool, and there

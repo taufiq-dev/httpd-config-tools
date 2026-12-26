@@ -2,7 +2,7 @@
   "name": "httpd-config-tools",
   "displayName": "httpd Config Tools",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Checker, formatter and editor support for Apache httpd configuration files",
   "publisher": "taufiq-dev",
   "license": "MIT",

@@ -3,6 +3,15 @@
 What changed in each release, newest first. The version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.1.1
+
+- `rewrite-pattern-leading-slash-in-directory` no longer gives wrong
+  advice when the pattern starts with the URL of the directory, as
+  set by `Alias` or `DocumentRoot`.
+- `rewrite-in-non-directory-section` now says to move a rule out of
+  `<Location>` to the virtual host only.
+- A new icon.
+
 ## 0.1.0
 
 The first version.

@@ -25,6 +25,12 @@ import {
   type Section,
 } from "../ast.ts";
 import type { Fix } from "../diagnostic.ts";
+import {
+  cleanPath,
+  literalPath,
+  patternStart,
+  type PatternStart,
+} from "./directory-url.ts";
 import { refusedForMissingModule } from "./modules.ts";
 import { answeredWith403 } from "./options.ts";
 import { editDistance } from "./structure/names.ts";
@@ -771,6 +777,71 @@ const condWithoutRule: Rule = {
 // ---------------------------------------------------------------------------
 // rewrite-pattern-leading-slash-in-directory
 
+/** True when a directory may run the rules of a directory above it. */
+const rulesAreInherited = (model: ConfigModel): boolean =>
+  model
+    .directives("RewriteOptions")
+    .some((line) => hasOption(line, INHERIT_ANY));
+
+/**
+ * Finds whether another section with mod_rewrite lines applies in one of
+ * the given folders. Its rules then run in place of those of a directory
+ * above it. The sections are read once, when first asked for.
+ */
+function otherRulesIn(
+  model: ConfigModel,
+): (where: NodeContext, folders: readonly string[]) => boolean {
+  /** The virtual hosts with such a section, by path; "" for a section whose folders are not known. */
+  let found: Map<string, Set<Section | null>> | undefined;
+  const read = (): Map<string, Set<Section | null>> => {
+    const sections = new Map<string, Set<Section | null>>();
+    for (const line of model.directives(...PER_DIRECTORY_LINES)) {
+      const { directories, virtualHost, live } = model.context(line);
+      const inner = directories.at(-1);
+      if (!inner || live === "no") continue;
+      const fixed =
+        directories.length === 1 && inner.plainDirectory && !inner.wildcard;
+      const path = fixed && inner.path !== null ? cleanPath(inner.path) : "";
+      const hosts = sections.get(path);
+      if (hosts) hosts.add(virtualHost);
+      else sections.set(path, new Set([virtualHost]));
+    }
+    return sections;
+  };
+  return (where, folders) => {
+    found ??= read();
+    return ["", ...folders].some((folder) => {
+      const hosts = found!.get(folder);
+      if (!hosts) return false;
+      const host = where.virtualHost;
+      return host === null || hosts.has(null) || hosts.has(host);
+    });
+  };
+}
+
+/** The lines that give a section a mod_rewrite configuration of its own. */
+const PER_DIRECTORY_LINES = [
+  "RewriteEngine",
+  "RewriteOptions",
+  "RewriteBase",
+  "RewriteCond",
+  "RewriteRule",
+];
+
+/** Says that the start of a pattern is the URL or the path of the directory. */
+function removedPart(
+  start: Extract<PatternStart, { kind: "removed" }>,
+): string {
+  const { part, url, line } = start;
+  if (line === null) {
+    return `"${show(part)}" is the path of this directory and is removed too.`;
+  }
+  const from = `${line.name} on line ${lineOf(line)}`;
+  return url === null
+    ? `"${show(part)}" is the URL of this directory (${from}) and is removed too.`
+    : `"${show(part)}" is the start of "${show(url)}", the URL of this directory (${from}), and is removed too.`;
+}
+
 const patternLeadingSlashInDirectory: Rule = {
   meta: {
     id: "rewrite-pattern-leading-slash-in-directory",
@@ -782,6 +853,7 @@ const patternLeadingSlashInDirectory: Rule = {
   check(context) {
     const { model, report } = context;
     if (noRewriteModule(context)) return;
+    const hasOtherRules = otherRulesIn(model);
     for (const rule of model.directives("RewriteRule")) {
       const where = model.context(rule);
       if (!prefixIsStripped(where)) continue;
@@ -795,23 +867,67 @@ const patternLeadingSlashInDirectory: Rule = {
       if (MAY_BE_ABSENT.test(pattern.slice(2))) continue;
       if (hasTopLevelAlternation(pattern)) continue;
       if (handOverAt(model, rule).slashFrom < rule.range.start.offset) continue;
-      // "^/+old" without its slash would be "^+old", which the server
-      // refuses to read. The count goes away with the slash.
-      const count = NEEDS_ONE.exec(pattern.slice(2))?.[0].length ?? 0;
       const from = line.negated ? 1 : 0;
       const at = locate(model, rule, arg, from, from + 2);
-      const cut = locate(model, rule, arg, from, from + 2 + count);
       const place =
         where.directories.length === 0 ? "a .htaccess file" : "<Directory>";
-      const better = show(
-        (line.negated ? "!" : "") + "^" + pattern.slice(2 + count),
-      );
       const effect = line.negated
         ? `"${show(pattern)}" never matches and this rule runs for every request`
         : `"${show(pattern)}" never matches`;
+      const problem = `In ${place} the server removes the directory path, slash included, before it tests the pattern, so ${effect}.`;
+      const literal = literalPath(
+        pattern,
+        line.flagsValid && line.hasFlag("NC"),
+        true,
+      );
+      let start = patternStart(model, where, literal);
+      if (
+        start.kind === "inside" &&
+        (rulesAreInherited(model) || hasOtherRules(where, start.way))
+      ) {
+        // A directory below may run the rule with a longer path removed, or
+        // run rules of its own in place of this one.
+        start = { kind: "unsure" };
+      }
+      // Without its slash the pattern would still not match, so there is
+      // nothing to offer as a fix in these two cases.
+      if (start.kind === "removed") {
+        const rest = start.url === null ? "it" : "that URL";
+        report({
+          at: at.range,
+          message: `${problem} ${removedPart(start)} ${
+            // Such a rule does run, and the site may rely on it.
+            line.negated
+              ? `Match only what comes after ${rest}.`
+              : `Match only what comes after ${rest}, or remove the rule.`
+          }`,
+        });
+        continue;
+      }
+      if (start.kind === "inside") {
+        const inside = start.folder.replace(/[\\^$.[\](){}|*+?]/g, "\\$&");
+        const better =
+          (line.negated ? "!" : "") + "^" + inside + pattern.slice(start.from);
+        report({
+          at: at.range,
+          message: `${problem} "${show(start.url)}" leads to "${show(start.folder)}" in this directory (${start.line.name} on line ${lineOf(start.line)}), so the tested path starts with "${show(start.folder)}". Write "${show(better)}".`,
+        });
+        continue;
+      }
+      // "^/+old" without its slash would be "^+old", which the server
+      // refuses to read. The count goes away with the slash.
+      const count = NEEDS_ONE.exec(pattern.slice(2))?.[0].length ?? 0;
+      const cut = locate(model, rule, arg, from, from + 2 + count);
+      const better = show(
+        (line.negated ? "!" : "") + "^" + pattern.slice(2 + count),
+      );
+      const advice =
+        start.kind === "unsure"
+          ? `Match the file path below this directory, as in "${better}". If the pattern starts with the URL of this directory, leave that part out too.`
+          : `Write "${better}".`;
       report({
         at: at.range,
-        message: `In ${place} the server removes the directory path, slash included, before it tests the pattern, so ${effect}. Write "${better}".`,
+        message: `${problem} ${advice}`,
         fixes: cut.exact
           ? [
               {
@@ -2141,7 +2257,8 @@ const inLocation: Rule = {
           ? `Move the rule to ${target}, with the test as a RewriteCond.`
           : inner.target === "file-name"
             ? `Move the rule to ${target}, and put the file name of the <${inner.name}> into its pattern.`
-            : `Move the rule to ${target}, and put the path of the <${inner.name}> into its pattern.`;
+            : // Not "or a <Directory>": the one this URL leads to has the path removed.
+              `Move the rule to the virtual host, and put the path of the <${inner.name}> into its pattern.`;
       if (!neverMatches) {
         report({
           at: rule,

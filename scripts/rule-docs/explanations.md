@@ -482,8 +482,21 @@ directory, with its last slash, off the front before it tests the pattern.
 What is left never starts with `/`. A pattern that starts with `^/` cannot
 match, and the rule is dead.
 
+The URL of the directory goes away with its path. With
+`Alias /app /srv/www/app`, a request for `/app/old` is tested in
+`<Directory /srv/www/app>` as `old`. So `^/app/old` does not match there, and
+`^app/old` does not either: write `^old`. The same holds for a folder below
+the `DocumentRoot`. When the file shows that a pattern starts with that URL,
+the message names the part, and there is no fix to apply.
+
+When the file does not settle which URL leads to the directory, or leads the
+URL of the pattern to another folder, the message does not name a part.
+It says to match the file path below the directory, and to leave out the URL
+of the directory.
+
 This is a common mistake when rules are moved from a virtual host into a
-`.htaccess` file. `^/?` works in both places.
+`.htaccess` file. In the folder of the `DocumentRoot`, `^/?` works in both
+places.
 
 ## rewrite-pattern-no-leading-slash-at-server-level
 

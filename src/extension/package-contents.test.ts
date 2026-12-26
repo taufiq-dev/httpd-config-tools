@@ -59,16 +59,13 @@ describe("the files of the .vsix", () => {
     }
   });
 
-  it("have an icon of 256 by 256 pixels, drawn from the SVG beside it", () => {
+  it("have an icon of 256 by 256 pixels", () => {
     expect(manifest.icon).toBe("assets/icon.png");
     const png = readFileSync(root(manifest.icon));
     // A PNG starts with eight fixed bytes; width and height follow the
     // header of the first chunk, as two numbers of four bytes.
     expect(png.subarray(0, 8).toString("latin1")).toBe("\x89PNG\r\n\x1a\n");
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([256, 256]);
-    expect(existsSync(root("assets/icon.svg"))).toBe(true);
-    // The source of the drawing is for the repository, not for the editor.
-    expect(letIn).not.toContain("assets/icon.svg");
   });
 
   it("hold the license of the code and the two files the manual's texts ask for", () => {

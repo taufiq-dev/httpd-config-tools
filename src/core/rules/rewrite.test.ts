@@ -121,6 +121,27 @@ const withHosts = (...hosts: string[][]): string =>
 const inside = (open: string, close: string, ...rules: string[]): string =>
   conf("RewriteEngine On", open, ...rules.map((rule) => "    " + rule), close);
 
+/** A `<Directory>` with one rule. */
+const section = (path: string, pattern: string): string[] => [
+  `<Directory ${path}>`,
+  `    RewriteRule ${pattern} index.html [L]`,
+  "</Directory>",
+];
+
+/** A plain `<Directory>` with one line. */
+const directoryWith = (path: string, line = "RewriteEngine On"): string[] => [
+  `<Directory ${path}>`,
+  "    " + line,
+  "</Directory>",
+];
+
+/** A virtual host with the given lines. */
+const host80 = (...lines: string[]): string[] => [
+  "<VirtualHost *:80>",
+  ...lines,
+  "</VirtualHost>",
+];
+
 describe("rewrite-without-engine", () => {
   const id = "rewrite-without-engine";
 
@@ -695,6 +716,368 @@ describe("rewrite-pattern-leading-slash-in-directory", () => {
   it("can be switched off", () => {
     const text = inDirectory("RewriteRule ^/old$ new [L]");
     expect(run(id, text, { ...WHOLE, rules: { [id]: "off" } })).toEqual([]);
+  });
+});
+
+describe("rewrite-pattern-leading-slash-in-directory and the URL of the directory", () => {
+  const id = "rewrite-pattern-leading-slash-in-directory";
+  const APP = "/srv/www/app";
+  const START =
+    "In <Directory> the server removes the directory path, slash included, before it tests the pattern, so ";
+  const NEUTRAL =
+    "If the pattern starts with the URL of this directory, leave that part out too.";
+
+  const only = (text: string, options: LintOptions = WHOLE): Diagnostic => {
+    const found = run(id, text, options);
+    expect(found).toHaveLength(1);
+    return found[0]!;
+  };
+
+  it("names the URL of the alias, and offers no fix", () => {
+    const pattern = "^/handbook/v1(/)?(.*)$";
+    const text = conf(`Alias /handbook/v1 ${APP}`, ...section(APP, pattern));
+    const finding = only(text);
+    expect(marked(text, finding)).toBe("^/");
+    expect(finding.severity).toBe("warning");
+    expect(finding.message).toBe(
+      START +
+        `"${pattern}" never matches. "/handbook/v1" is the URL of this directory (Alias on line 1) and is removed too. Match only what comes after it, or remove the rule.`,
+    );
+    expect(finding.fixes ?? []).toEqual([]);
+  });
+
+  it("does not advise to remove a negated rule, which runs for every request", () => {
+    const text = conf(`Alias /app ${APP}`, ...section(APP, "!^/app/static/"));
+    const finding = only(text);
+    expect(finding.message).toBe(
+      START +
+        '"^/app/static/" never matches and this rule runs for every request. "/app" is the URL of this directory (Alias on line 1) and is removed too. Match only what comes after it.',
+    );
+    expect(finding.fixes ?? []).toEqual([]);
+  });
+
+  it.each([
+    ["a slash at both ends", ["Alias /app/ /srv/www/app/"], "^/app/x"],
+    ["a slash after the folder", ["Alias /app /srv/www/app/"], "^/app/x"],
+    ["ScriptAlias", ["ScriptAlias /app /srv/www/app"], "^/app/x"],
+    ["the first of two aliases", ["Alias /app D", "Alias /b D"], "^/app/x"],
+    ["the second of two aliases", ["Alias /b D", "Alias /app D"], "^/app/x"],
+    ["a parent of the directory", ["Alias /w /srv/www"], "^/w/app/x"],
+    ["a Define", ["Define R /srv/www", "Alias /app ${R}/app"], "^/app/x"],
+    ["the document root", ["DocumentRoot /srv/www"], "^/app/x"],
+    ["escaped slashes", ["Alias /app D"], "^/app\\/x"],
+    ["escaped dots", ["Alias /app/v1.2 D"], "^/app/v1\\.2/x"],
+    ["a dot in the URL", ["Alias /v1.0 D"], "^/v1.0/old$"],
+    ["a dot later in the URL", ["Alias /api/v1.2 D"], "^/api/v1.2(/)?(.*)$"],
+    ["the URL alone", ["Alias /app D"], "^/app$"],
+    ["an optional slash", ["Alias /app D"], "^/app/?$"],
+    ["anything after the URL", ["Alias /app D"], "^/app(.*)$"],
+    ["several slashes", ["Alias /app D"], "^/+app/x"],
+    [
+      "a test for mod_alias",
+      ["<IfModule alias_module>", "Alias /app D", "</IfModule>"],
+      "^/app/x",
+    ],
+  ])("sees the URL through %s", (_what, lines, pattern) => {
+    const text = conf(
+      ...lines.map((line) => line.replace(/ D$/, " " + APP)),
+      ...section(APP, pattern),
+    );
+    const finding = only(text);
+    expect(finding.message).toMatch(
+      /is the URL of this directory \(\w+ on line \d\) and is removed too\./,
+    );
+    expect(finding.fixes ?? []).toEqual([]);
+  });
+
+  it("compares without case only with NC", () => {
+    const alias = `Alias /app ${APP}`;
+    const text = conf(alias, ...section(APP, "^/App/x"));
+    expect(only(text).message).toContain('as in "^App/x". ' + NEUTRAL);
+    const folded = text.replace("[L]", "[L,NC]");
+    expect(only(folded).message).toContain('"/app" is the URL of this');
+  });
+
+  it("says so when the pattern has only the first part of the URL", () => {
+    const text = conf(
+      `Alias /handbook/v1 ${APP}`,
+      ...section(APP, "^/handbook/(.*)$"),
+    );
+    const finding = only(text);
+    expect(finding.message).toContain(
+      '"/handbook" is the start of "/handbook/v1", the URL of this directory (Alias on line 1), and is removed too. Match only what comes after that URL, or remove the rule.',
+    );
+    expect(finding.fixes ?? []).toEqual([]);
+  });
+
+  it("names the path of the directory when the pattern repeats it", () => {
+    const finding = only(conf(...section(APP, "^/srv/www/app/old$")));
+    expect(finding.message).toContain(
+      '"/srv/www/app" is the path of this directory and is removed too.',
+    );
+    expect(finding.fixes ?? []).toEqual([]);
+  });
+
+  it.each([
+    [
+      "an alias",
+      "Alias /shop /srv/www/site/apps/v1.2",
+      "^/shop/(.*)$",
+      '"/shop" leads to "apps/v1.2" in this directory (Alias on line 1), so the tested path starts with "apps/v1.2". Write "^apps/v1\\.2/(.*)$".',
+    ],
+    [
+      "the document root",
+      "DocumentRoot /srv/www/site/public",
+      "!^/old\\.html$",
+      '"/" leads to "public" in this directory (DocumentRoot on line 1), so the tested path starts with "public". Write "!^public/old\\.html$".',
+    ],
+  ])(
+    "gives the folder when %s leads below the directory",
+    (_what, line, pattern, message) => {
+      const finding = only(conf(line, ...section("/srv/www/site", pattern)));
+      expect(finding.message).toContain(message);
+      expect(finding.fixes ?? []).toEqual([]);
+    },
+  );
+
+  it.each([
+    [
+      "the directory is the document root",
+      ["DocumentRoot /srv/www/site"],
+      "/srv/www/site",
+      "^/site/x",
+      "^site/x",
+    ],
+    [
+      "the URL is that of the directory or another alias",
+      ["DocumentRoot /srv/www/app", "Alias /v /srv/www/app"],
+      APP,
+      "^/(blog|news)/x",
+      "^(blog|news)/x",
+    ],
+    [
+      "a dot in a file name follows the URL of a folder below",
+      ["DocumentRoot /srv/www/site", "Alias /app /srv/www/site/apps/one"],
+      "/srv/www/site",
+      "^/app.html$",
+      "^app.html$",
+    ],
+    [
+      "the alias has the same path below the directory",
+      ["Alias /app /srv/www/site/app"],
+      "/srv/www/site",
+      "^/app/x",
+      "^app/x",
+    ],
+  ])("keeps its advice when %s", (_what, lines, path, pattern, better) => {
+    const finding = only(conf(...lines, ...section(path, pattern)));
+    expect(finding.message).toBe(
+      START + `"${pattern}" never matches. Write "${better}".`,
+    );
+    expect(finding.fixes).toHaveLength(1);
+  });
+
+  it("does not count an alias of another virtual host", () => {
+    const rule = section("/srv/www/one", "^/app/x");
+    const alias = "Alias /app /srv/www/one";
+    const apart = conf(...host80(alias), ...host80(...rule));
+    expect(only(apart).message).toContain('Write "^app/x".');
+    expect(only(conf(...host80(alias, ...rule))).message).toContain(
+      "is the URL of this directory",
+    );
+    // The main server's alias and section serve the hosts too.
+    expect(only(conf(alias, ...host80(...rule))).message).toContain(
+      "is the URL of this directory (Alias on line 1)",
+    );
+    expect(only(conf(...host80(alias), ...rule)).message).toContain(
+      "is the URL of this directory (Alias on line 2)",
+    );
+  });
+
+  it("takes the first alias that fits, those of the virtual host before the main server's", () => {
+    const rule = section(APP, "^/app/v1/x");
+    const taken = conf(
+      "Alias /app /srv/www/other",
+      `Alias /app/v1 ${APP}`,
+      ...rule,
+    );
+    expect(only(taken).message).not.toContain("is the URL");
+    const host = conf(
+      "Alias /app /srv/www/other",
+      "<VirtualHost *:80>",
+      `Alias /app/v1 ${APP}`,
+      ...rule,
+      "</VirtualHost>",
+    );
+    expect(only(host).message).toContain("is the URL of this directory");
+  });
+
+  it.each([
+    [
+      "one host has it as the document root and another behind an alias",
+      [
+        "<VirtualHost *:80>",
+        "Alias /app D",
+        "</VirtualHost>",
+        "<VirtualHost *:81>",
+        "DocumentRoot D",
+        "</VirtualHost>",
+      ],
+      "^/app/x",
+    ],
+    ["an AliasMatch leads here", ["AliasMatch ^/v/(.*) D/$1"], "^/v/x"],
+    [
+      "the alias has a value that is not known",
+      ["Alias /v ${NONE}/app"],
+      "^/app/x",
+    ],
+    [
+      "the alias may be skipped",
+      ["<IfDefine EXTRA>", "Alias /v D", "</IfDefine>"],
+      "^/v/x",
+    ],
+    ["the path ends the same way", [], "^/app/x"],
+    [
+      "only part of a segment is written",
+      ["Alias /handbook D"],
+      "^/on[a-z]+/x",
+    ],
+    ["the URL is in a group", ["Alias /v D"], "^/(v|w)/x"],
+    ["the URL is last in a group", ["Alias /v D"], "^/(w|v)/x"],
+    ["a class may be the URL", ["Alias /v D"], "^/[a-z]+/x"],
+    ["a class may be a part of the URL", ["Alias /v D"], "^/[Vv]/x"],
+    ["a group takes any name", ["Alias /v D"], "^/([^/]+)/x"],
+    ["a class may be the folder", ["DocumentRoot /srv/www"], "^/[a-z]+/x"],
+    [
+      "one of two URLs is last in a group",
+      ["DocumentRoot D", "Alias /v D"],
+      "^/(w|v)/x",
+    ],
+    ["only another URL leads here", ["Alias /app D"], "^/old$"],
+    ["the URL is only the start of a word", ["Alias /app D"], "^/apple$"],
+    ["the URL is the start of a file name", ["Alias /app D"], "^/app.html$"],
+    ["a dot may be a slash", ["Alias /app D"], "^/app.?html$"],
+    [
+      "the URL leads to a folder beside this one",
+      ["DocumentRoot /srv/www"],
+      "^/news/x",
+    ],
+    [
+      "the URL leads to another folder below the alias",
+      ["Alias /w /srv/www"],
+      "^/w/other/x",
+    ],
+    [
+      "an alias before this one takes the URL",
+      ["Alias /a /srv/www/site", "Alias /a/b D"],
+      "^/a/b/x",
+    ],
+  ])("words its advice for both cases when %s", (_what, lines, pattern) => {
+    const text = conf(
+      ...lines.map((line) => line.replace(/ D(?=$|\/)/, " " + APP)),
+      ...section(APP, pattern),
+    );
+    const finding = only(text);
+    expect(finding.message).toBe(
+      START +
+        `"${pattern}" never matches. Match the file path below this directory, as in "^${pattern.slice(2)}". ${NEUTRAL}`,
+    );
+    expect(finding.fixes?.map((fix) => fix.applicability)).toEqual(["manual"]);
+  });
+
+  it("does not promise a folder when a directory below may run the rule", () => {
+    const text = conf(
+      "DocumentRoot /srv/www/site/public",
+      ...section("/srv/www/site", "^/old$"),
+      "<Directory /srv/www/site/public>",
+      "    RewriteOptions Inherit",
+      "</Directory>",
+    );
+    expect(only(text).message).toContain(NEUTRAL);
+  });
+
+  describe("when a directory below has rewrite lines", () => {
+    const root = "DocumentRoot /srv/www/site/public";
+    const upper = section("/srv/www/site", "^/old$");
+
+    it.each([
+      ["the target folder", directoryWith("/srv/www/site/public")],
+      [
+        "a line without a rule",
+        directoryWith("/srv/www/site/public", "RewriteBase /"),
+      ],
+      ["a folder with a wildcard", directoryWith("/srv/www/site/*")],
+      ["a folder further down", directoryWith("/srv/www/site/public/old")],
+    ])("does not promise that the rule runs, with %s", (_what, lines) => {
+      const finding = only(conf(root, ...upper, ...lines));
+      expect(finding.message).toContain(`as in "^old$". ${NEUTRAL}`);
+    });
+
+    it.each([
+      ["a folder beside the way", directoryWith("/srv/www/site/other")],
+      [
+        "another folder below the target",
+        directoryWith("/srv/www/site/public/blog"),
+      ],
+      [
+        "no rewrite lines",
+        directoryWith("/srv/www/site/public", "Options None"),
+      ],
+    ])("still names the folder, with %s", (_what, lines) => {
+      const finding = only(conf(root, ...upper, ...lines));
+      expect(finding.message).toContain('Write "^public/old$".');
+    });
+
+    it("does not count a section of another virtual host", () => {
+      const text = conf(
+        ...host80(root, ...upper),
+        ...host80(...directoryWith("/srv/www/site/public")),
+      );
+      expect(only(text).message).toContain('Write "^public/old$".');
+    });
+  });
+
+  it("reads a dot in the URL as a dot when an alias leads below", () => {
+    const text = conf(
+      "DocumentRoot /srv/www/site/public",
+      "Alias /v1.0 /srv/www/site/one",
+      ...section("/srv/www/site", "^/v1.0/x$"),
+    );
+    expect(only(text).message).toContain(
+      '"/v1.0" leads to "one" in this directory (Alias on line 2), so the tested path starts with "one". Write "^one/x$".',
+    );
+  });
+
+  it("reads a dot in the folder name as a dot", () => {
+    const path = "/srv/www/site/v1.0";
+    const rule = section(path, "^/v1.0/x");
+    const root = conf("DocumentRoot /srv/www/site", ...rule);
+    expect(only(root).message).toContain('"/v1.0" is the URL of this');
+    expect(only(conf(...rule)).message).toContain(NEUTRAL);
+  });
+
+  it("keeps the message and the fix in a .htaccess file", () => {
+    const finding = only(conf("RewriteRule ^/app/x y [L]"), HTACCESS);
+    expect(finding.message).toContain('never matches. Write "^app/x".');
+    expect(finding.fixes).toHaveLength(1);
+  });
+
+  it("stays fast with many aliases, sections and hosts", () => {
+    const lines: string[] = [];
+    for (let i = 0; i < 5000; i++) {
+      lines.push(`Alias /app${i} /srv/www/app${i}`);
+      lines.push(...section(`/srv/www/app${i}`, `^/app${i}/x`));
+    }
+    for (let i = 0; i < 90; i++) {
+      lines.push("<VirtualHost *:80>", `DocumentRoot /srv/www/h${i}`);
+      lines.push("</VirtualHost>");
+    }
+    const text = conf(...lines);
+    const started = cpuMs();
+    const found = run(id, text);
+    expect(cpuMs() - started).toBeLessThan(8000);
+    expect(found).toHaveLength(5000);
+    expect(found[4999]!.message).toContain('"/app4999" is the URL');
   });
 });
 
@@ -1566,7 +1949,7 @@ describe("rewrite-in-non-directory-section", () => {
     expect(startOf(found[0]!)).toBe("3:5");
     expect(found[0]!.severity).toBe("information");
     expect(found[0]!.message).toBe(
-      "Inside <Location> the server tests a RewriteRule pattern against the whole file path, such as /srv/www/site/index.html, which the manual calls unsupported. Move the rule to the virtual host or a <Directory>, and put the path of the <Location> into its pattern.",
+      "Inside <Location> the server tests a RewriteRule pattern against the whole file path, such as /srv/www/site/index.html, which the manual calls unsupported. Move the rule to the virtual host, and put the path of the <Location> into its pattern.",
     );
     expect(found[0]!.fixes).toBeUndefined();
   });
