@@ -3,7 +3,7 @@
 What changed in each release, newest first. The version numbers follow
 [Semantic Versioning](https://semver.org/).
 
-## 0.1.0 (not released yet)
+## 0.1.0
 
 The first version.
 

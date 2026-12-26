@@ -133,8 +133,13 @@ The same language server works in other editors. See
 
 ## Install
 
-**VS Code.** The extension is not on the Marketplace yet. For now, build the
-`.vsix` file from a checkout. You need Node.js 24 and pnpm 11.
+**VS Code.** Search for "httpd Config Tools" in the Extensions view, or run:
+
+```sh
+code --install-extension taufiq-dev.httpd-config-tools
+```
+
+To build the `.vsix` file yourself, you need Node.js 24 and pnpm 11:
 
 ```sh
 git clone https://github.com/taufiq-dev/httpd-config-tools
@@ -144,8 +149,9 @@ pnpm package
 code --install-extension httpd-config-tools-0.1.0.vsix
 ```
 
-**Command line.** There is no package to install yet. Build it in a checkout
-and run the one file it makes. It needs Node.js 22 or later.
+**Command line.** The extension does not hold the command-line tool, and there
+is no npm package yet. Build it in a checkout and run the one file it makes.
+It needs Node.js 22 or later.
 
 ```sh
 pnpm install
