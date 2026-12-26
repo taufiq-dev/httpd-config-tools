@@ -1,0 +1,40 @@
+# A .htaccess file for an application with a single entry script.
+# The folder needs AllowOverride FileInfo Options Limit AuthConfig.
+
+Options -Indexes -MultiViews
+DirectoryIndex index.php index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Keep the Authorization header for the application.
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # No trailing slash on things that are not folders.
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Real files and folders are served as they are.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^index\.php$ - [L]
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    # Without mod_rewrite every unknown path goes to the entry script.
+    FallbackResource /index.php
+</IfModule>
+
+<FilesMatch "^\.(?!well-known)">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "\.(?:bak|config|dist|inc|ini|log|sh|sql|sw[op])$">
+    Require all denied
+</FilesMatch>

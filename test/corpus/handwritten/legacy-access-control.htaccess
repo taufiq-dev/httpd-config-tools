@@ -1,0 +1,50 @@
+# A .htaccess file in the style of older servers, as still found in many
+# folders: Order, Allow and Deny from mod_access_compat, each inside
+# <IfModule> so that newer and older setups both work.
+
+<IfModule mod_authz_core.c>
+    <RequireAll>
+        Require all granted
+        Require not ip 198.51.100.0/24
+        Require not host bad-crawler.example.net
+    </RequireAll>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order Allow,Deny
+    Allow from all
+    Deny from 198.51.100.0/24
+    Deny from bad-crawler.example.net
+</IfModule>
+
+<Files "config.php">
+    <IfModule mod_access_compat.c>
+        Order Deny,Allow
+        Deny from all
+        Allow from 127.0.0.1 ::1
+        Satisfy All
+    </IfModule>
+</Files>
+
+Redirect permanent /old-page.html http://www.example.com/new-page.html
+Redirect 302 /promo /offers/summer
+Redirect gone /retired.html
+RedirectMatch 301 ^/blog/(\d{4})/(\d{2})/(.+)\.html$ /articles/$1/$2/$3
+RedirectMatch temp (?i)^/media/(.+)\.jpeg$ /media/$1.jpg
+
+IndexOptions FancyIndexing NameWidth=* SuppressDescription
+IndexIgnore .htaccess *.bak *~
+AddDescription "Release notes" CHANGES.txt
+ReadmeName FOOTER.html
+HeaderName HEADER.html
+
+<IfModule mod_speling.c>
+    CheckSpelling On
+    CheckCaseOnly On
+</IfModule>
+
+<Limit POST PUT DELETE>
+    Require valid-user
+</Limit>
+AuthType Basic
+AuthName "Editors"
+AuthUserFile /srv/www/secrets/editors.htpasswd

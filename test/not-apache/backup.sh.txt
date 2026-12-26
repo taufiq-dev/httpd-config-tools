@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+backup_dir="/var/backups/www"
+keep_days=14
+stamp="$(date +%F)"
+
+log() {
+    printf '%s %s\n' "$(date +%T)" "$*"
+}
+
+cleanup() {
+    find "$backup_dir" -name '*.tar.gz' -mtime "+$keep_days" -delete
+}
+
+mkdir -p "$backup_dir"
+for site in /srv/www/*; do
+    name="$(basename "$site")"
+    log "Packing $name"
+    tar -czf "$backup_dir/$name-$stamp.tar.gz" -C /srv/www "$name"
+done
+
+cleanup
+log "Finished"
+exit 0

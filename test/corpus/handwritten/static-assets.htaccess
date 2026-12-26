@@ -1,0 +1,58 @@
+# A .htaccess file for a folder of static files: types, compression,
+# caching, error pages and a few response headers.
+
+AddDefaultCharset utf-8
+AddType image/avif                 .avif
+AddType font/woff2                 .woff2
+AddType application/manifest+json  .webmanifest
+AddType text/javascript            .mjs
+AddEncoding gzip .svgz
+
+ErrorDocument 403 /errors/403.html
+ErrorDocument 404 /errors/404.html
+ErrorDocument 410 "This page is gone for good."
+
+FileETag None
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresDefault                              "access plus 1 hour"
+    ExpiresByType text/html                     "access plus 0 seconds"
+    ExpiresByType text/css                      "access plus 1 year"
+    ExpiresByType text/javascript               "access plus 1 year"
+    ExpiresByType image/avif                    "access plus 1 month"
+    ExpiresByType image/svg+xml                 "access plus 1 month"
+    ExpiresByType font/woff2                    "access plus 1 year"
+    ExpiresByType application/manifest+json     "access plus 1 week"
+</IfModule>
+
+<IfModule mod_deflate.c>
+    <IfModule mod_filter.c>
+        AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript
+        AddOutputFilterByType DEFLATE application/json application/xml image/svg+xml
+    </IfModule>
+    SetEnvIfNoCase Request_URI "\.(?:avif|gif|jpe?g|png|webp|woff2?|zip|gz)$" no-gzip
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header append Vary "Accept-Encoding"
+
+    <FilesMatch "\.[0-9a-f]{8,}\.(?:css|js|woff2)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    <FilesMatch "\.(?:woff2?|ttf|otf)$">
+        Header set Access-Control-Allow-Origin "*"
+    </FilesMatch>
+
+    <Files "service-worker.js">
+        Header set Cache-Control "no-cache"
+        Header set Service-Worker-Allowed "/"
+    </Files>
+</IfModule>
+
+<Files ".env">
+    Require all denied
+</Files>

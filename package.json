@@ -1,0 +1,364 @@
+{
+  "name": "httpd-config-tools",
+  "displayName": "httpd Config Tools",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Checker, formatter and editor support for Apache httpd configuration files",
+  "publisher": "taufiq-dev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/taufiq-dev/httpd-config-tools"
+  },
+  "bugs": {
+    "url": "https://github.com/taufiq-dev/httpd-config-tools/issues"
+  },
+  "homepage": "https://github.com/taufiq-dev/httpd-config-tools#readme",
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Formatters"
+  ],
+  "keywords": [
+    "apache",
+    "apache2",
+    "httpd",
+    "htaccess",
+    "httpd.conf",
+    "virtualhost",
+    "mod_rewrite",
+    "linter",
+    "formatter",
+    "language server"
+  ],
+  "icon": "assets/icon.png",
+  "galleryBanner": {
+    "color": "#1F2A37",
+    "theme": "dark"
+  },
+  "qna": false,
+  "type": "module",
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": ">=22",
+    "vscode": "^1.91.0"
+  },
+  "main": "./dist/extension.cjs",
+  "bin": {
+    "httpd-config-tools": "./dist/cli.cjs"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Files that are not on the local disk get syntax highlighting only. Checking and formatting need a local file or an unsaved document."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "httpd-config",
+        "aliases": [
+          "Apache httpd Config",
+          "httpd-config"
+        ],
+        "extensions": [
+          ".htaccess",
+          ".apacheconf"
+        ],
+        "filenames": [
+          "httpd.conf",
+          "apache2.conf",
+          "apache.conf",
+          ".htaccess",
+          "htaccess",
+          "htaccess.txt"
+        ],
+        "filenamePatterns": [
+          "httpd-*.conf",
+          ".htaccess.*",
+          ".htaccess-*",
+          "**/apache2/*.conf",
+          "**/apache2/conf/*.conf",
+          "**/apache2/conf/extra/*.conf",
+          "**/apache2/conf.d/*.conf",
+          "**/apache2/conf.modules.d/*.conf",
+          "**/apache2/conf-available/*.conf",
+          "**/apache2/conf-enabled/*.conf",
+          "**/apache2/sites-available/*",
+          "**/apache2/sites-enabled/*",
+          "**/apache2/mods-available/*.conf",
+          "**/apache2/mods-available/*.load",
+          "**/apache2/mods-enabled/*.conf",
+          "**/apache2/mods-enabled/*.load",
+          "**/apache2/extra/*.conf",
+          "**/apache2/vhosts.d/*.conf",
+          "**/apache2/modules.d/*.conf",
+          "**/apache2/other/*.conf",
+          "**/apache2/users/*.conf",
+          "**/apache24/*.conf",
+          "**/apache24/conf/*.conf",
+          "**/apache24/conf/extra/*.conf",
+          "**/apache24/extra/*.conf",
+          "**/apache24/Includes/*.conf",
+          "**/apache24/modules.d/*.conf",
+          "**/httpd/*.conf",
+          "**/httpd/conf/*.conf",
+          "**/httpd/conf/extra/*.conf",
+          "**/httpd/conf.d/*.conf",
+          "**/httpd/conf.modules.d/*.conf",
+          "**/httpd/conf-available/*.conf",
+          "**/httpd/conf-enabled/*.conf",
+          "**/httpd/sites-available/*",
+          "**/httpd/sites-enabled/*",
+          "**/httpd/mods-available/*.conf",
+          "**/httpd/mods-available/*.load",
+          "**/httpd/mods-enabled/*.conf",
+          "**/httpd/mods-enabled/*.load",
+          "**/httpd/extra/*.conf",
+          "**/httpd/vhosts.d/*.conf",
+          "**/httpd/modules.d/*.conf",
+          "**/httpd/other/*.conf",
+          "**/httpd/users/*.conf"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "httpd-config",
+        "scopeName": "source.httpd-config",
+        "path": "./syntaxes/httpd-config.tmLanguage.json",
+        "balancedBracketScopes": [
+          "punctuation.definition.flags.begin.httpd-config",
+          "punctuation.definition.flags.end.httpd-config",
+          "punctuation.definition.variable.begin.httpd-config",
+          "punctuation.definition.variable.end.httpd-config",
+          "punctuation.section.embedded.begin.handlebars",
+          "punctuation.section.embedded.end.handlebars"
+        ],
+        "tokenTypes": {
+          "string.unquoted.argument.httpd-config": "other",
+          "string.unquoted.path.httpd-config": "other"
+        }
+      }
+    ],
+    "commands": [
+      {
+        "command": "httpdConfigTools.restartServer",
+        "title": "Restart Server",
+        "category": "httpd Config Tools"
+      },
+      {
+        "command": "httpdConfigTools.showOutput",
+        "title": "Show Output",
+        "category": "httpd Config Tools"
+      }
+    ],
+    "configuration": {
+      "title": "httpd Config Tools",
+      "properties": {
+        "httpdConfig.lint.enable": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "order": 0,
+          "markdownDescription": "Check Apache config files and list what is found in the Problems view. Turn this off to keep highlighting, completion and formatting without the checks."
+        },
+        "httpdConfig.lint.run": {
+          "type": "string",
+          "enum": [
+            "onType",
+            "onSave"
+          ],
+          "enumDescriptions": [
+            "Check a file when it is opened and again shortly after every edit.",
+            "Check a file when it is opened and when it is saved."
+          ],
+          "default": "onType",
+          "scope": "resource",
+          "order": 1,
+          "markdownDescription": "When a file is checked."
+        },
+        "httpdConfig.lint.reportUnusedDisable": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "order": 2,
+          "markdownDescription": "Report a comment such as `# httpd-lint: disable-next-line listen-overlap` when it switches off a check that finds nothing there. The comment can then be removed."
+        },
+        "httpdConfig.rules": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "off",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ]
+          },
+          "scope": "resource",
+          "order": 3,
+          "markdownDescription": "Turns single checks off or changes how serious they are. The key is the rule id shown with each problem, the value is `off`, `error`, `warning`, `information` or `hint`. Example: `{ \"vhost-without-servername\": \"off\", \"module-not-loaded\": \"error\" }`. Rules set here are added to the `rules` of an `httpd-config-tools.json` file; for the same rule this setting wins."
+        },
+        "httpdConfig.templates": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Decide for each file. A file is a template when it has a block tag such as `{{#each}}` or `{{/if}}`, or a value tag such as `{{hostname}}`.",
+            "Always read `{{...}}` as template tags.",
+            "Never read `{{...}}` as template tags."
+          ],
+          "default": "auto",
+          "scope": "resource",
+          "order": 4,
+          "markdownDescription": "Whether `{{...}}` is read as a template tag (Handlebars, Mustache). In a template, checks that need the final text are skipped for lines that hold a tag. The old values `true` and `false` still work and mean `on` and `off`."
+        },
+        "httpdConfig.wholeConfig": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Decide for each file. A file is a complete configuration when it has no `Include` line and has a `ServerRoot` line, or a `Listen` line together with a `LoadModule` line for an MPM. Any other file is a piece, and so is every `.htaccess` file.",
+            "Every file is the complete configuration of a server.",
+            "Every file is a piece that another file includes."
+          ],
+          "default": "auto",
+          "scope": "resource",
+          "order": 5,
+          "markdownDescription": "Whether a file is the complete configuration of a server. Checks that need the whole configuration, such as a variable that is never set or a port nobody listens on, stay quiet for a piece. The old values `true` and `false` still work and mean `on` and `off`."
+        },
+        "httpdConfig.serverVersion": {
+          "type": "string",
+          "default": "",
+          "pattern": "^(\\d{1,4}\\.\\d{1,4}(\\.\\d{1,4})?)?$",
+          "patternErrorMessage": "Write a release number such as 2.4.58 or 2.4, or leave the field empty.",
+          "scope": "resource",
+          "order": 6,
+          "markdownDescription": "The httpd release the files are written for, such as `2.4.58` or `2.4`. It decides which `<IfVersion>` sections are read, and a few checks and completions depend on it. Leave it empty when the release is not known: the server is then taken as some 2.4 release."
+        },
+        "httpdConfig.assumeModulesLoaded": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "order": 7,
+          "markdownDescription": "Take every module as loaded, whatever the `LoadModule` lines of the file say. Use this when the modules are loaded in a file the editor does not see."
+        },
+        "httpdConfig.knownVariables": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "order": 8,
+          "markdownDescription": "Request environment variables that are set outside the file, for example by another config file or by the application. A read of one of these is never reported as unset. Example: `[\"APP_ENV\", \"BACKEND\"]`."
+        },
+        "httpdConfig.knownVariablePrefixes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "default": null,
+          "scope": "resource",
+          "order": 9,
+          "markdownDescription": "Prefixes of request environment variables that modules outside the Apache distribution set, such as `GEOIP_` or `OIDC_`. A read of a name with one of them is never reported as unset. A list given here replaces the built-in list; `null` keeps the built-in list."
+        },
+        "httpdConfig.knownDefines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "order": 10,
+          "markdownDescription": "Names that are defined outside the file: with `-D NAME` on the command line of httpd, or in the environment the server starts with. `<IfDefine NAME>` is then true and `${NAME}` counts as defined."
+        },
+        "httpdConfig.staticModules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "order": 11,
+          "markdownDescription": "Modules that are compiled into the server binary and so need no `LoadModule` line. Give the `LoadModule` name or the source file name, for example `log_config_module` or `mod_log_config.c`. `httpd -l` prints the list for your server."
+        },
+        "httpdConfig.format.enable": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "order": 12,
+          "markdownDescription": "Offer **Format Document** and **Format Selection** for Apache config files. The formatter changes whitespace only: it indents by nesting depth with the indentation of the editor (`editor.tabSize`, `editor.insertSpaces`), removes spaces at the end of lines and removes extra blank lines."
+        },
+        "httpdConfig.trace.server": {
+          "type": "string",
+          "enum": [
+            "messages",
+            "verbose"
+          ],
+          "enumDescriptions": [
+            "Log the name of every message.",
+            "Log every message with its content."
+          ],
+          "default": "messages",
+          "scope": "window",
+          "order": 13,
+          "markdownDescription": "How much of the traffic between the editor and the language server is logged. Nothing is logged until the **httpd Config Tools** output channel is set to the log level Trace."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[httpd-config]": {
+        "editor.wordSeparators": "`!#$%^&*()=+[{]}\\|;:'\",<>?"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "build:dev": "tsdown --sourcemap",
+    "watch": "tsdown --sourcemap --watch",
+    "build:catalog": "node scripts/build-catalog.ts",
+    "build:docs": "node scripts/build-rule-docs.ts",
+    "vscode:prepublish": "tsdown",
+    "package": "vsce package --no-dependencies",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/vscode": "1.91.0",
+    "@vscode/vsce": "4.1.1",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "saxes": "^6.0.0",
+    "tsdown": "0.23.7",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0",
+    "vscode-languageclient": "12.0.0",
+    "vscode-languageserver": "11.0.2",
+    "vscode-languageserver-textdocument": "1.0.16",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.4.1"
+  }
+}

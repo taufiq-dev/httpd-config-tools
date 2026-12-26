@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>httpd Config Tools</title>
+  <!-- Two angle brackets around three indented lines: a section of a config file. -->
+  <rect width="256" height="256" rx="48" fill="#1F2A37"/>
+  <g fill="none" stroke="#F5A524" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M84 72 36 128l48 56"/>
+    <path d="m172 72 48 56-48 56"/>
+  </g>
+  <g fill="none" stroke="#E5E7EB" stroke-width="14" stroke-linecap="round">
+    <path d="M104 100h48"/>
+    <path d="M120 128h32"/>
+    <path d="M104 156h48"/>
+  </g>
+</svg>

@@ -1,0 +1,38 @@
+# A .htaccess file that asks for a password, with exceptions by address,
+# by method and by host name.
+
+AuthType Basic
+AuthName "Staff only"
+AuthBasicProvider file
+AuthUserFile "/srv/www/secrets/.htpasswd"
+AuthGroupFile "/srv/www/secrets/.htgroup"
+
+<RequireAny>
+    Require ip 10.0.0.0/8 192.168.0.0/16
+    Require ip 2001:db8::/32
+    <RequireAll>
+        Require group staff
+        Require not env blocked_client
+    </RequireAll>
+</RequireAny>
+
+SetEnvIf User-Agent "^$" blocked_client
+
+<Files "healthcheck.txt">
+    AuthType None
+    Require all granted
+</Files>
+
+<LimitExcept GET HEAD POST>
+    Require user deployer
+</LimitExcept>
+
+<If "%{HTTP_HOST} == 'staging.example.com'">
+    Header always set X-Robots-Tag "noindex, nofollow"
+</If>
+<ElseIf "%{HTTP_HOST} =~ /^preview-\d+\.example\.com$/">
+    Header always set X-Robots-Tag "noindex"
+</ElseIf>
+<Else>
+    Header always unset X-Robots-Tag
+</Else>

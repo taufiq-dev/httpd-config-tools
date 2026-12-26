@@ -1,0 +1,608 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Apache httpd Config",
+  "scopeName": "source.httpd-config",
+  "patterns": [
+    { "include": "#template-prefix" },
+    { "include": "#template-line" },
+    { "include": "#comment" },
+    { "include": "#section-close" },
+    { "include": "#section-open" },
+    { "include": "#directive-header" },
+    { "include": "#directive-loadmodule" },
+    { "include": "#directive-define" },
+    { "include": "#directive-rewrite" },
+    { "include": "#directive" }
+  ],
+  "repository": {
+    "comment": {
+      "comment": "Only reached as the first thing on a logical line: every other rule here runs to the end of its line.",
+      "begin": "#",
+      "end": "(?<!\\\\)\\n",
+      "name": "comment.line.number-sign.httpd-config",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.httpd-config" }
+      },
+      "patterns": [{ "include": "#template" }, { "include": "#continuation" }]
+    },
+    "continuation": {
+      "comment": "A backslash is a continuation only when the line feed comes right after it.",
+      "match": "\\\\(?=\\n)",
+      "name": "constant.character.escape.line-continuation.httpd-config"
+    },
+    "directive": {
+      "comment": "The first word of a logical line, whatever it is. No list of names.",
+      "begin": "((?:[^\\s\\\\]|\\\\(?!\\n))+)",
+      "end": "(?<!\\\\)\\n",
+      "name": "meta.directive.httpd-config",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.directive.httpd-config support.function.directive.httpd-config",
+          "patterns": [{ "include": "#template" }, { "include": "#variable" }]
+        }
+      },
+      "patterns": [{ "include": "#arguments" }]
+    },
+    "directive-header": {
+      "begin": "(?i)(Header|RequestHeader)(?:[ \\t]+(always|onsuccess))?(?:[ \\t]+(set|setifempty|append|add|merge|unset|echo|edit\\*?|note)(?:[ \\t]+((?:[^\\s\"'\\\\]|\\\\(?!\\n))+))?)?(?=\\s)",
+      "end": "(?<!\\\\)\\n",
+      "name": "meta.directive.httpd-config",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.directive.httpd-config support.function.directive.httpd-config"
+        },
+        "2": { "name": "storage.modifier.condition.httpd-config" },
+        "3": { "name": "keyword.other.action.httpd-config" },
+        "4": {
+          "name": "entity.other.attribute-name.header.httpd-config",
+          "patterns": [{ "include": "#template" }, { "include": "#variable" }]
+        }
+      },
+      "patterns": [{ "include": "#arguments" }]
+    },
+    "directive-loadmodule": {
+      "begin": "(?i)(LoadModule)(?:[ \\t]+((?:[^\\s\"'\\\\]|\\\\(?!\\n))+)(?:[ \\t]+((?:[^\\s\"'\\\\]|\\\\(?!\\n))+))?)?(?=\\s)",
+      "end": "(?<!\\\\)\\n",
+      "name": "meta.directive.httpd-config",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.directive.httpd-config support.function.directive.httpd-config"
+        },
+        "2": {
+          "name": "entity.name.type.module.httpd-config",
+          "patterns": [{ "include": "#template" }, { "include": "#variable" }]
+        },
+        "3": {
+          "name": "string.unquoted.path.httpd-config",
+          "patterns": [{ "include": "#template" }, { "include": "#variable" }]
+        }
+      },
+      "patterns": [{ "include": "#arguments" }]
+    },
+    "directive-define": {
+      "begin": "(?i)(Define|UnDefine)(?:[ \\t]+((?:[^\\s\"'\\\\]|\\\\(?!\\n))+))?(?=\\s)",
+      "end": "(?<!\\\\)\\n",
+      "name": "meta.directive.httpd-config",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.directive.httpd-config support.function.directive.httpd-config"
+        },
+        "2": {
+          "name": "variable.other.define.httpd-config",
+          "patterns": [{ "include": "#template" }]
+        }
+      },
+      "patterns": [{ "include": "#arguments" }]
+    },
+    "directive-rewrite": {
+      "begin": "(?i)(RewriteRule|RewriteCond)(?=\\s)",
+      "end": "(?<!\\\\)\\n",
+      "name": "meta.directive.httpd-config",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.other.directive.httpd-config support.function.directive.httpd-config"
+        }
+      },
+      "patterns": [{ "include": "#rewrite-flags" }, { "include": "#arguments" }]
+    },
+    "rewrite-flags": {
+      "comment": "The last word of the line, when it has the shape of a flag list. A character class such as [a-z] does not.",
+      "match": "(?<!\\S)(\\[)([A-Za-z][A-Za-z0-9]*(?:=[^,\\]\\s]*)?(?:,[A-Za-z][A-Za-z0-9]*(?:=[^,\\]\\s]*)?)*)(\\])(?=\\s*$)",
+      "name": "meta.flags.httpd-config",
+      "captures": {
+        "1": { "name": "punctuation.definition.flags.begin.httpd-config" },
+        "2": {
+          "patterns": [
+            {
+              "match": "(?<=[\\[,])([A-Za-z][A-Za-z0-9]*)(=)?",
+              "captures": {
+                "1": { "name": "storage.modifier.flag.httpd-config" },
+                "2": { "name": "keyword.operator.assignment.httpd-config" }
+              }
+            },
+            {
+              "match": ",",
+              "name": "punctuation.separator.flag.httpd-config"
+            },
+            {
+              "match": "(?<==)\\d+(?![^,])",
+              "name": "constant.numeric.integer.httpd-config"
+            },
+            { "include": "#template" },
+            { "include": "#variable" },
+            { "include": "#format-reference" },
+            { "include": "#back-reference" }
+          ]
+        },
+        "3": { "name": "punctuation.definition.flags.end.httpd-config" }
+      }
+    },
+    "section-open": {
+      "comment": "The tag itself, then whatever follows its closing bracket. httpd ignores that text.",
+      "begin": "(?=<)",
+      "end": "(?<!\\\\)\\n",
+      "patterns": [
+        { "include": "#tag-limit" },
+        { "include": "#tag" },
+        { "include": "#template" },
+        { "include": "#ignored-text" }
+      ]
+    },
+    "section-close": {
+      "begin": "(?=</)",
+      "end": "(?<!\\\\)\\n",
+      "patterns": [
+        {
+          "match": "\\G(</)((?:[^\\s>\\\\]|>(?=\\S)|\\\\(?!\\n))*)[ \\t]*(>)?",
+          "name": "meta.tag.section.end.httpd-config",
+          "captures": {
+            "1": { "name": "punctuation.definition.tag.begin.httpd-config" },
+            "2": {
+              "name": "entity.name.tag.httpd-config",
+              "patterns": [
+                { "include": "#template" },
+                { "include": "#variable" }
+              ]
+            },
+            "3": { "name": "punctuation.definition.tag.end.httpd-config" }
+          }
+        },
+        { "include": "#template" },
+        { "include": "#ignored-text" }
+      ]
+    },
+    "tag": {
+      "comment": "Ends at the last > of the logical line, as httpd reads it, so a > inside the arguments is not the end.",
+      "begin": "\\G(<)((?:[^\\s>\\\\]|>(?=\\S)|\\\\(?!\\n))*)",
+      "end": "(>)(?=[^>\\n]*(?<!\\\\)\\n)|(?<!\\\\)(?=\\n)",
+      "name": "meta.tag.section.begin.httpd-config",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.begin.httpd-config" },
+        "2": {
+          "name": "entity.name.tag.httpd-config",
+          "patterns": [{ "include": "#template" }, { "include": "#variable" }]
+        }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.definition.tag.end.httpd-config" }
+      },
+      "patterns": [{ "include": "#tag-arguments" }]
+    },
+    "tag-limit": {
+      "begin": "\\G(<)((?i:LimitExcept|Limit))(?=[\\s>])",
+      "end": "(>)(?=[^>\\n]*(?<!\\\\)\\n)|(?<!\\\\)(?=\\n)",
+      "name": "meta.tag.section.begin.httpd-config",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.begin.httpd-config" },
+        "2": { "name": "entity.name.tag.httpd-config" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.definition.tag.end.httpd-config" }
+      },
+      "patterns": [
+        {
+          "match": "(?<!\\S)[A-Za-z][A-Za-z0-9_-]*(?=[\\s>])",
+          "name": "constant.language.http-method.httpd-config"
+        },
+        { "include": "#tag-arguments" }
+      ]
+    },
+    "ignored-text": {
+      "comment": "Text after the closing bracket of a tag. httpd drops it without a word, so it is shown as a comment.",
+      "begin": "(?=\\S)",
+      "end": "(?<!\\\\)(?=\\n)",
+      "name": "comment.line.ignored.httpd-config",
+      "patterns": [{ "include": "#template" }, { "include": "#continuation" }]
+    },
+    "arguments": {
+      "patterns": [
+        { "include": "#template" },
+        { "include": "#continuation" },
+        { "include": "#string-double" },
+        { "include": "#string-single" },
+        { "include": "#variable" },
+        { "include": "#format-reference" },
+        { "include": "#back-reference" },
+        { "include": "#env-clause" },
+        { "include": "#address-port" },
+        { "include": "#ip-address" },
+        { "include": "#number" },
+        { "include": "#boolean" }
+      ]
+    },
+    "tag-arguments": {
+      "patterns": [
+        { "include": "#template" },
+        { "include": "#continuation" },
+        { "include": "#tag-string-double" },
+        { "include": "#tag-string-single" },
+        { "include": "#variable" },
+        { "include": "#format-reference" },
+        { "include": "#back-reference" },
+        {
+          "match": "(?<!\\S)(?:[<>]=?|==?|~)(?=\\s)",
+          "name": "keyword.operator.comparison.httpd-config"
+        },
+        {
+          "match": "(?<!\\S)!",
+          "name": "keyword.operator.logical.httpd-config"
+        },
+        { "include": "#address-port" },
+        { "include": "#ip-address" },
+        { "include": "#number" },
+        {
+          "match": "(?:[^\\s>$%{\\\\]|\\\\(?!\\n)|\\$(?![{\\d])|%(?![{\\d])|\\{(?!\\{))+",
+          "name": "string.unquoted.argument.httpd-config"
+        },
+        {
+          "match": "[^\\s\\\\]|\\\\(?!\\n)",
+          "name": "string.unquoted.argument.httpd-config"
+        }
+      ]
+    },
+    "string-double": {
+      "comment": "A quote opens a string only at the start of a word, or right after a template tag. The string stops at the end of the logical line when it is never closed.",
+      "begin": "(?:(?<!\\S)|(?<=\\}\\}))\"",
+      "end": "\"|(?<!\\\\)(?=\\n)",
+      "name": "string.quoted.double.httpd-config",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.httpd-config" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.httpd-config" }
+      },
+      "patterns": [
+        {
+          "match": "\\\\\"|\\\\\\\\(?!\\n)",
+          "name": "constant.character.escape.httpd-config"
+        },
+        { "include": "#string-content" }
+      ]
+    },
+    "string-single": {
+      "begin": "(?:(?<!\\S)|(?<=\\}\\}))'",
+      "end": "'|(?<!\\\\)(?=\\n)",
+      "name": "string.quoted.single.httpd-config",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.httpd-config" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.httpd-config" }
+      },
+      "patterns": [
+        {
+          "match": "\\\\'|\\\\\\\\(?!\\n)",
+          "name": "constant.character.escape.httpd-config"
+        },
+        { "include": "#string-content" }
+      ]
+    },
+    "tag-string-double": {
+      "comment": "As string-double, but an unclosed string must not swallow the closing bracket of the tag.",
+      "begin": "(?:(?<!\\S)|(?<=\\}\\}))\"",
+      "end": "\"|(?=>[^>\\n]*(?<!\\\\)\\n)|(?<!\\\\)(?=\\n)",
+      "name": "string.quoted.double.httpd-config",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.httpd-config" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.httpd-config" }
+      },
+      "patterns": [
+        {
+          "match": "\\\\\"|\\\\\\\\(?!\\n)",
+          "name": "constant.character.escape.httpd-config"
+        },
+        { "include": "#string-content" }
+      ]
+    },
+    "tag-string-single": {
+      "begin": "(?:(?<!\\S)|(?<=\\}\\}))'",
+      "end": "'|(?=>[^>\\n]*(?<!\\\\)\\n)|(?<!\\\\)(?=\\n)",
+      "name": "string.quoted.single.httpd-config",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.httpd-config" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.httpd-config" }
+      },
+      "patterns": [
+        {
+          "match": "\\\\'|\\\\\\\\(?!\\n)",
+          "name": "constant.character.escape.httpd-config"
+        },
+        { "include": "#string-content" }
+      ]
+    },
+    "string-content": {
+      "patterns": [
+        { "include": "#continuation" },
+        { "include": "#template" },
+        { "include": "#variable" },
+        { "include": "#format-reference-in-string" },
+        { "include": "#back-reference" }
+      ]
+    },
+    "variable": {
+      "comment": "${NAME}, set by Define or taken from the environment. The name runs to the first closing brace.",
+      "match": "(\\$\\{)(?!\\{)((?:\\{\\{[^}\\n]*\\}\\}|[^}\\n])*)(\\})",
+      "name": "variable.other.define.httpd-config",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.variable.begin.httpd-config"
+        },
+        "2": { "patterns": [{ "include": "#template" }] },
+        "3": { "name": "punctuation.definition.variable.end.httpd-config" }
+      }
+    },
+    "format-reference": {
+      "comment": "%{NAME} and %{NAME}x outside quotes: no spaces, braces may nest, as in %{base64:%{HTTP_HOST}}.",
+      "match": "(%\\{)((?:[^\\s{}]|(\\{(?:[^\\s{}]|\\g<3>)*\\}))*)(\\})((?:\\^t[io]|[A-Za-z])(?![A-Za-z0-9_]))?",
+      "name": "variable.language.httpd-config",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.variable.begin.httpd-config"
+        },
+        "2": {
+          "patterns": [
+            { "include": "#template" },
+            { "include": "#variable" },
+            { "include": "#format-reference" }
+          ]
+        },
+        "4": { "name": "punctuation.definition.variable.end.httpd-config" },
+        "5": { "name": "storage.type.format.httpd-config" }
+      }
+    },
+    "format-reference-in-string": {
+      "comment": "Inside quotes the name may hold spaces, as in %{%Y-%m-%d %H:%M:%S}t.",
+      "match": "(%\\{)((?:[^{}\"'\\n]|(\\{(?:[^{}\"'\\n]|\\g<3>)*\\}))*)(\\})((?:\\^t[io]|[A-Za-z])(?![A-Za-z0-9_]))?",
+      "name": "variable.language.httpd-config",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.variable.begin.httpd-config"
+        },
+        "2": {
+          "patterns": [
+            { "include": "#template" },
+            { "include": "#variable" },
+            { "include": "#format-reference-in-string" }
+          ]
+        },
+        "4": { "name": "punctuation.definition.variable.end.httpd-config" },
+        "5": { "name": "storage.type.format.httpd-config" }
+      }
+    },
+    "back-reference": {
+      "comment": "$1 and %1. A percent sign followed by two hex digits is URL encoding, not a reference.",
+      "match": "(?<!\\\\)\\$[0-9]|(?<![%\\\\])%[0-9](?![0-9A-Fa-f])",
+      "name": "variable.language.back-reference.httpd-config"
+    },
+    "env-clause": {
+      "match": "(?i)(?<!\\S)(env)(=)(!)?([^\\s\"'=]+)",
+      "name": "meta.env-clause.httpd-config",
+      "captures": {
+        "1": { "name": "keyword.other.env.httpd-config" },
+        "2": { "name": "keyword.operator.assignment.httpd-config" },
+        "3": { "name": "keyword.operator.logical.httpd-config" },
+        "4": {
+          "name": "variable.other.environment.httpd-config",
+          "patterns": [{ "include": "#template" }, { "include": "#variable" }]
+        }
+      }
+    },
+    "address-port": {
+      "comment": "A whole word of the form address:port, as in Listen and VirtualHost.",
+      "match": "(?:(?<!\\S)|(?<=\\}\\}))(?:(\\*)|(\\d{1,3}(?:\\.\\d{1,3}){3})|(\\[[0-9A-Fa-f:.%]+\\])|[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_])?)(:)(\\d{1,5})(?=[\\s>]|\\{\\{~?(?:[#/^!>]|else\\b))",
+      "captures": {
+        "1": { "name": "constant.language.wildcard.httpd-config" },
+        "2": { "name": "constant.numeric.ip-address.ipv4.httpd-config" },
+        "3": { "name": "constant.numeric.ip-address.ipv6.httpd-config" },
+        "4": { "name": "punctuation.separator.port.httpd-config" },
+        "5": { "name": "constant.numeric.integer.port.httpd-config" }
+      }
+    },
+    "ip-address": {
+      "comment": "A whole word only, with an optional /prefix or /netmask.",
+      "match": "(?:(?<!\\S)|(?<=\\}\\}))\\d{1,3}(?:\\.\\d{1,3}){3}(?:/\\d{1,3}(?:\\.\\d{1,3}){0,3})?(?=[\\s>]|\\{\\{~?(?:[#/^!>]|else\\b))",
+      "name": "constant.numeric.ip-address.ipv4.httpd-config"
+    },
+    "number": {
+      "comment": "Whole words only, so the digits inside a path, a host name or a string are left alone.",
+      "patterns": [
+        {
+          "match": "(?:(?<!\\S)|(?<=\\}\\}))\\d+\\.\\d+\\.\\d+(?=[\\s>]|\\{\\{~?(?:[#/^!>]|else\\b))",
+          "name": "constant.numeric.version.httpd-config"
+        },
+        {
+          "match": "(?:(?<!\\S)|(?<=\\}\\}))\\d+\\.\\d+(?=[\\s>]|\\{\\{~?(?:[#/^!>]|else\\b))",
+          "name": "constant.numeric.decimal.httpd-config"
+        },
+        {
+          "match": "(?:(?<!\\S)|(?<=\\}\\}))\\d+(?=[\\s>]|\\{\\{~?(?:[#/^!>]|else\\b))",
+          "name": "constant.numeric.integer.httpd-config"
+        }
+      ]
+    },
+    "boolean": {
+      "match": "(?i)(?:(?<!\\S)|(?<=\\}\\}))(?:on|off)(?=[\\s>]|\\{\\{~?(?:[#/^!>]|else\\b))",
+      "name": "constant.language.boolean.httpd-config"
+    },
+    "template-line": {
+      "comment": "A line that starts with a value tag. What it becomes is known only after the template is rendered, so nothing on it is called a directive.",
+      "begin": "(?=\\{\\{(?!\\\\)[^\\n]*?\\}\\})",
+      "end": "(?<!\\\\)\\n",
+      "name": "meta.template-line.httpd-config",
+      "patterns": [{ "include": "#arguments" }]
+    },
+    "template-prefix": {
+      "comment": "Tags that produce no text of their own. A directive, a tag or a comment may follow one on the same line.",
+      "patterns": [
+        { "include": "#template-comment" },
+        { "include": "#template-raw" },
+        { "include": "#template-block" }
+      ]
+    },
+    "template": {
+      "comment": "A tag counts only when it is closed on the same line, so a lone {{ in a regular expression or in JSON is left alone.",
+      "patterns": [
+        { "include": "#template-comment" },
+        { "include": "#template-raw" },
+        { "include": "#template-block" },
+        { "include": "#template-value" }
+      ]
+    },
+    "template-comment": {
+      "patterns": [
+        {
+          "begin": "\\{\\{~?!--",
+          "end": "--~?\\}\\}",
+          "name": "comment.block.handlebars",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.comment.begin.handlebars" }
+          },
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.comment.end.handlebars" }
+          }
+        },
+        {
+          "begin": "\\{\\{~?!(?=[^\\n]*?\\}\\})",
+          "end": "~?\\}\\}",
+          "name": "comment.block.handlebars",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.comment.begin.handlebars" }
+          },
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.comment.end.handlebars" }
+          }
+        }
+      ]
+    },
+    "template-raw": {
+      "begin": "(\\{\\{\\{\\{)[ \\t]*(/?[\\w.-]*)(?=[^\\n]*?\\}\\}\\}\\})",
+      "end": "\\}\\}\\}\\}",
+      "name": "meta.embedded.block.handlebars",
+      "beginCaptures": {
+        "1": { "name": "punctuation.section.embedded.begin.handlebars" },
+        "2": { "name": "keyword.control.handlebars" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.section.embedded.end.handlebars" }
+      },
+      "patterns": [{ "include": "#template-inside" }]
+    },
+    "template-block": {
+      "begin": "(\\{\\{~?)[ \\t]*(?:((?:#[>*]?|/)[ \\t]*[\\w.-]*)|([\\^>])|(else(?:[ \\t]+[\\w-]+)?)\\b)(?=[^\\n]*?\\}\\})",
+      "end": "~?\\}\\}",
+      "name": "meta.embedded.block.handlebars",
+      "beginCaptures": {
+        "1": { "name": "punctuation.section.embedded.begin.handlebars" },
+        "2": { "name": "keyword.control.handlebars" },
+        "3": { "name": "keyword.control.handlebars" },
+        "4": { "name": "keyword.control.handlebars" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.section.embedded.end.handlebars" }
+      },
+      "patterns": [{ "include": "#template-inside" }]
+    },
+    "template-value": {
+      "patterns": [
+        {
+          "begin": "(\\{\\{\\{)(?=[^\\n]*?\\}\\}\\})",
+          "end": "\\}\\}\\}",
+          "name": "meta.embedded.inline.handlebars",
+          "beginCaptures": {
+            "1": { "name": "punctuation.section.embedded.begin.handlebars" }
+          },
+          "endCaptures": {
+            "0": { "name": "punctuation.section.embedded.end.handlebars" }
+          },
+          "patterns": [
+            { "include": "#template-helper" },
+            { "include": "#template-inside" }
+          ]
+        },
+        {
+          "begin": "(\\{\\{[~&]?)(?!\\\\)(?=[^\\n]*?\\}\\})",
+          "end": "~?\\}\\}",
+          "name": "meta.embedded.inline.handlebars",
+          "beginCaptures": {
+            "1": { "name": "punctuation.section.embedded.begin.handlebars" }
+          },
+          "endCaptures": {
+            "0": { "name": "punctuation.section.embedded.end.handlebars" }
+          },
+          "patterns": [
+            { "include": "#template-helper" },
+            { "include": "#template-inside" }
+          ]
+        }
+      ]
+    },
+    "template-helper": {
+      "comment": "The first word of a value tag is a helper when more words follow it, as in {{safe value}}.",
+      "match": "\\G[ \\t]*([A-Za-z_][\\w.-]*)(?=[ \\t]+[\\w\"'(@.])",
+      "captures": {
+        "1": { "name": "support.function.handlebars" }
+      }
+    },
+    "template-inside": {
+      "comment": "No rule here may take a closing brace, or the tag would run past its end.",
+      "patterns": [
+        {
+          "match": "\"[^\"\\n}]*\"",
+          "name": "string.quoted.double.handlebars"
+        },
+        {
+          "match": "'[^'\\n}]*'",
+          "name": "string.quoted.single.handlebars"
+        },
+        {
+          "match": "\\b(?:else|as)\\b",
+          "name": "keyword.control.handlebars"
+        },
+        {
+          "match": "\\b(?:true|false|null|undefined)\\b",
+          "name": "constant.language.handlebars"
+        },
+        {
+          "match": "@[\\w.]+|\\bthis\\b|(?<![\\w./])\\.(?![\\w./])",
+          "name": "variable.language.handlebars"
+        },
+        {
+          "match": "[A-Za-z_][\\w-]*(?==)",
+          "name": "variable.parameter.handlebars"
+        },
+        {
+          "match": "(?<![\\w.])-?\\d+(?:\\.\\d+)?(?![\\w.])",
+          "name": "constant.numeric.handlebars"
+        },
+        {
+          "match": "(?:\\.\\.?/)*\\.?[A-Za-z_][\\w.\\-/]*",
+          "name": "variable.other.handlebars"
+        }
+      ]
+    }
+  }
+}

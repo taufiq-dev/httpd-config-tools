@@ -1,0 +1,11 @@
+from,to,status
+/old-home,/,301
+/products/list,/shop,301
+/products/item/42,/shop/widget,301
+/about-us,/about,301
+/contact.html,/contact,301
+/blog/2019/hello,/news/hello,301
+/blog/2019/update,/news/update,301
+/download,/files,302
+/support/faq,/help,301
+/jobs,/careers,302

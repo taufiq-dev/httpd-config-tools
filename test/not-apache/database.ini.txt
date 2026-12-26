@@ -1,0 +1,20 @@
+; Settings of the database server.
+[client]
+port=3306
+socket=/var/run/mysqld/mysqld.sock
+
+[mysqld]
+user=mysql
+port=3306
+bind-address=127.0.0.1
+datadir=/var/lib/mysql
+max_connections=200
+key_buffer_size=16M
+slow_query_log=1
+long_query_time=2
+character-set-server=utf8mb4
+skip-name-resolve
+
+[mysqldump]
+quick
+max_allowed_packet=16M

@@ -1,0 +1,22 @@
+# What goes into the .vsix. Everything is left out, then the files the
+# extension needs are let back in. A new file in the repository stays out
+# until it is named here. package.json is always included.
+#
+# dist/ThirdPartyNotices.txt holds the license texts of the packages whose
+# code is inside the two built files. The build writes it.
+#
+# dist/cli.cjs stays out: the editor never runs the command-line tool. For
+# now the tool is built from a checkout of the repository (docs/cli.md).
+**
+
+!dist/extension.cjs
+!dist/server.cjs
+!dist/ThirdPartyNotices.txt
+!syntaxes/httpd-config.tmLanguage.json
+!language-configuration.json
+!assets/icon.png
+!README.md
+!CHANGELOG.md
+!LICENSE
+!data/NOTICE
+!data/LICENSE-APACHE-2.0

@@ -1,0 +1,39 @@
+{
+  "serverRoot": "/usr/local/apache2",
+  "ports": [8080],
+  "modules": [
+    "mpm_event",
+    "authz_core",
+    "authz_host",
+    "unixd",
+    "log_config",
+    "headers",
+    "alias",
+    "proxy",
+    "proxy_http",
+    "status"
+  ],
+  "user": "daemon",
+  "group": "daemon",
+  "serverName": "gateway.example.com",
+  "adminEmail": "webmaster@example.com",
+  "logLevel": "warn",
+  "debugModules": ["proxy", "proxy_http"],
+  "preserveHost": true,
+  "timeoutSeconds": 60,
+  "backends": [
+    {
+      "label": "Orders",
+      "path": "/orders/",
+      "url": "http://10.0.0.21:8080/",
+      "forwardedPrefix": "/orders"
+    },
+    {
+      "label": "Billing",
+      "path": "/billing/",
+      "url": "http://10.0.0.22:8080/",
+      "allowFrom": ["10.0.0.0/8", "192.168.0.0/16"]
+    }
+  ],
+  "statusPath": "/server-status"
+}

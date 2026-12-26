@@ -1,0 +1,19 @@
+Meeting notes, web team
+
+Agenda
+1. Move the static files to the new server
+2. Renew the certificates before the end of the month
+3. Review the redirect list
+
+Decisions
+We keep the old host names for one more year.
+Redirects go into one file per site.
+Header changes need a second pair of eyes.
+The staging server gets the same modules as production.
+
+Open points
+Who owns the redirect list after the move?
+Do we still need the legacy login page?
+Listen on the new address only once the firewall rule is in.
+
+Next meeting in two weeks.

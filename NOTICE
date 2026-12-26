@@ -1,0 +1,35 @@
+httpd-config-tools
+
+The code of this project is licensed under the MIT License. See the file
+LICENSE.
+
+This product includes data derived from the Apache HTTP Server
+(https://httpd.apache.org/), version 2.4.72: the module pages of its manual
+(docs/manual/mod/*.xml), the manual's page on upgrading
+(docs/manual/upgrading.xml) and the command tables in its C source. The data
+was converted to JSON and Markdown; it is not the original files. It is in
+the folder data/.
+
+This product also includes the sample configuration files of the Apache
+HTTP Server, version 2.4.72 (docs/conf/), in the folder
+test/corpus/httpd-2.4.72/. They are used as test input only. What was
+changed in them is listed in test/corpus/README.md.
+
+Both are licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). The license text is in
+data/LICENSE-APACHE-2.0 and in test/corpus/httpd-2.4.72/LICENSE. The
+notice of the Apache HTTP Server follows.
+
+    Apache HTTP Server
+    Copyright 2026 The Apache Software Foundation.
+
+    This product includes software developed at
+    The Apache Software Foundation (https://www.apache.org/).
+
+    Portions of this software were developed at the National Center
+    for Supercomputing Applications (NCSA) at the University of
+    Illinois at Urbana-Champaign.
+
+This project is not affiliated with or endorsed by the Apache Software
+Foundation. Apache and Apache HTTP Server are trademarks of the Apache
+Software Foundation.

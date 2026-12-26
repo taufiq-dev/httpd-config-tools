@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "host": "www.example.com",
+    "aliases": ["example.com", "static.example.com"],
+    "tls": true,
+    "limits": { "requests": 100, "window": 60 }
+  },
+  {
+    "id": 2,
+    "host": "api.example.com",
+    "aliases": [],
+    "tls": true,
+    "limits": { "requests": 500, "window": 60 }
+  },
+  {
+    "id": 3,
+    "host": "intranet.example.com",
+    "aliases": ["wiki.example.com"],
+    "tls": false,
+    "limits": null
+  }
+]

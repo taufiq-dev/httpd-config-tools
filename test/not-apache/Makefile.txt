@@ -1,0 +1,18 @@
+.PHONY: all build test clean deploy
+
+all: build
+
+build:
+	npm run build
+
+test:
+	npm test
+
+clean:
+	rm -rf dist coverage
+
+deploy: build
+	./deploy.sh
+
+check-config:
+	apachectl -t -f conf/httpd.conf

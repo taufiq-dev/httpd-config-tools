@@ -1,0 +1,33 @@
+{
+  // Press F5 to try the extension in a second window of the editor.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}",
+        "--disable-extensions"
+      ],
+      "outFiles": ["${workspaceFolder}/dist/**/*.cjs"],
+      "preLaunchTask": "build:dev"
+    },
+    {
+      // The server runs as a process of its own. In a window started by
+      // "Run Extension" it listens for a debugger on this port.
+      "name": "Attach to Server",
+      "type": "node",
+      "request": "attach",
+      "port": 6009,
+      "restart": true,
+      "outFiles": ["${workspaceFolder}/dist/**/*.cjs"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Extension and Server",
+      "configurations": ["Run Extension", "Attach to Server"]
+    }
+  ]
+}

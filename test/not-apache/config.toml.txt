@@ -1,0 +1,21 @@
+title = "Example site"
+base_url = "https://www.example.com/"
+language = "en"
+
+[build]
+output = "dist"
+minify = true
+drafts = false
+
+[server]
+host = "127.0.0.1"
+port = 1313
+headers = { "X-Frame-Options" = "DENY" }
+
+[[menu]]
+name = "Home"
+url = "/"
+
+[[menu]]
+name = "News"
+url = "/news/"

@@ -1,0 +1,29 @@
+{
+    email admin@example.com
+    admin off
+}
+
+www.example.com {
+    root * /srv/www/site/public
+    encode zstd gzip
+    file_server
+
+    @static path *.css *.js *.png *.svg
+    header @static Cache-Control "public, max-age=31536000"
+
+    handle /api/* {
+        reverse_proxy 127.0.0.1:3000 127.0.0.1:3001 {
+            lb_policy least_conn
+            health_uri /healthz
+        }
+    }
+
+    log {
+        output file /var/log/caddy/www.log
+        format json
+    }
+}
+
+example.com {
+    redir https://www.example.com{uri} permanent
+}

@@ -1,0 +1,61 @@
+{
+  "adminEmail": "webmaster@example.com",
+  "listen": [8080, 8443],
+  "stapling": true,
+  "runDir": "/usr/local/apache2/logs",
+  "docRoot": "/srv/www",
+  "logFormat": "%h %l %u %t \\\"%r\\\" %>s %b",
+  "sites": [
+    {
+      "name": "www.example.com",
+      "address": "*",
+      "port": 8080,
+      "aliases": ["example.com"],
+      "redirectTo": "https://www.example.com/",
+      "allowOverride": "None"
+    },
+    {
+      "name": "www.example.com",
+      "address": "*",
+      "port": 8443,
+      "aliases": ["example.com", "static.example.com"],
+      "tls": {
+        "certificate": "/etc/ssl/certs/example.com.crt",
+        "key": "/etc/ssl/private/example.com.key"
+      },
+      "hstsSeconds": 31536000,
+      "allowOverride": "None",
+      "csp": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
+      "headers": [
+        {
+          "name": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "name": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ],
+      "proxies": [
+        {
+          "path": "/api/",
+          "target": "http://127.0.0.1:9000/api/",
+          "timeout": 30
+        },
+        {
+          "path": "/search/",
+          "target": "http://127.0.0.1:9100/"
+        }
+      ],
+      "protectedPaths": ["/admin/", "/reports/"]
+    },
+    {
+      "name": "files.example.org",
+      "address": "*",
+      "port": 8080,
+      "aliases": [],
+      "listings": true,
+      "allowOverride": "Indexes FileInfo"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# The signing tool's install script downloads a binary that packaging does not need.
+allowBuilds:
+  "@vscode/vsce-sign": false

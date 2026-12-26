@@ -1,0 +1,13 @@
+FROM httpd:2.4
+LABEL description="Static site"
+ENV APP_ENV=production
+WORKDIR /usr/local/apache2
+COPY conf/httpd.conf conf/httpd.conf
+COPY conf/extra/ conf/extra/
+COPY public/ htdocs/
+RUN chown -R www-data:www-data htdocs \
+    && chmod -R a-w htdocs
+EXPOSE 80
+HEALTHCHECK --interval=30s CMD wget -q -O /dev/null http://localhost/ || exit 1
+USER www-data
+CMD ["httpd-foreground"]

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Copies the built site to the server and reloads the web server.
+set -eu
+
+TARGET="deploy@www.example.com"
+RELEASE="$(date +%Y%m%d%H%M%S)"
+ROOT="/srv/www/site"
+
+echo "Building release $RELEASE"
+npm ci
+npm run build
+
+rsync -az --delete dist/ "$TARGET:$ROOT/releases/$RELEASE/"
+ssh "$TARGET" "ln -sfn $ROOT/releases/$RELEASE $ROOT/current"
+ssh "$TARGET" "sudo apachectl configtest && sudo apachectl graceful"
+
+if [ "$?" -ne 0 ]; then
+    echo "Reload failed" >&2
+    exit 1
+fi
+
+echo "Done"
